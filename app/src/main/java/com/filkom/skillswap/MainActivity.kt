@@ -1,47 +1,35 @@
+
 package com.filkom.skillswap
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.filkom.skillswap.ui.auth.AuthScreen
+import com.filkom.skillswap.ui.auth.AuthViewModel
+import com.filkom.skillswap.ui.navigation.MainNavigation
 import com.filkom.skillswap.ui.theme.SkillSwapTheme
 
 class MainActivity : ComponentActivity() {
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
         setContent {
             SkillSwapTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
+                val authViewModel: AuthViewModel = viewModel()
+                val uiState = authViewModel.uiState.collectAsStateWithLifecycle()
+
+                if (uiState.value.isLoggedIn) {
+                    MainNavigation()
+                } else {
+                    AuthScreen(viewModel = authViewModel)
                 }
             }
         }
-    }
-}
-
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    SkillSwapTheme {
-        Greeting("Android")
     }
 }
