@@ -5,7 +5,6 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.runtime.Composable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.filkom.skillswap.ui.auth.AuthScreen
@@ -21,6 +20,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             SkillSwapTheme {
+
                 val authViewModel: AuthViewModel = viewModel()
                 val uiState = authViewModel.uiState.collectAsStateWithLifecycle()
 
