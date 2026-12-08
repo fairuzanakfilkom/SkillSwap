@@ -1,3 +1,4 @@
+
 package com.filkom.skillswap.ui.navigation
 
 import androidx.compose.foundation.layout.Box
@@ -10,15 +11,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import androidx.lifecycle.viewmodel.compose.viewModel
+import com.filkom.skillswap.screens.SkillOfferScreen
+import com.filkom.skillswap.ui.schedule.ScheduleFormScreen
 import com.filkom.skillswap.ui.schedule.ScheduleScreen
 import com.filkom.skillswap.ui.schedule.ScheduleViewModel
-import com.filkom.skillswap.ui.schedule.ScheduleFormScreen
 
 sealed class BottomNavItem(
     val route: String,
@@ -33,8 +35,9 @@ sealed class BottomNavItem(
 }
 
 @Composable
-fun MainNavigation() {
-
+fun MainNavigation(
+    onLogoutClick: () -> Unit
+) {
     val navController = rememberNavController()
     val scheduleViewModel: ScheduleViewModel = viewModel()
 
@@ -53,7 +56,6 @@ fun MainNavigation() {
         bottomBar = {
             NavigationBar {
                 navigationItems.forEach { item ->
-
                     NavigationBarItem(
                         selected = currentRoute == item.route,
                         onClick = {
@@ -63,7 +65,6 @@ fun MainNavigation() {
                                 ) {
                                     saveState = true
                                 }
-
                                 launchSingleTop = true
                                 restoreState = true
                             }
@@ -87,7 +88,9 @@ fun MainNavigation() {
         ) {
 
             composable(BottomNavItem.Home.route) {
-                PlaceholderScreen("Home")
+                SkillOfferScreen(
+                    onLogoutClick = onLogoutClick
+                )
             }
 
             composable(BottomNavItem.Discover.route) {
@@ -125,7 +128,6 @@ fun MainNavigation() {
 
 @Composable
 fun PlaceholderScreen(title: String) {
-
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center
