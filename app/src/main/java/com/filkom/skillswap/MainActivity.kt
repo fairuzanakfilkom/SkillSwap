@@ -1,4 +1,5 @@
 
+
 package com.filkom.skillswap
 
 import android.os.Bundle
@@ -25,7 +26,11 @@ class MainActivity : ComponentActivity() {
                 val uiState = authViewModel.uiState.collectAsStateWithLifecycle()
 
                 if (uiState.value.isLoggedIn) {
-                    MainNavigation()
+                    MainNavigation(
+                        onLogoutClick = {
+                            authViewModel.logout()
+                        }
+                    )
                 } else {
                     AuthScreen(viewModel = authViewModel)
                 }
@@ -33,3 +38,4 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+
