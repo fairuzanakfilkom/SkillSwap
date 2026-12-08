@@ -32,6 +32,10 @@ import io.github.jan.supabase.auth.providers.builtin.Email
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import com.filkom.skillswap.screens.SkillDiscoveryScreen
 
 class MainActivity : ComponentActivity() {
 
@@ -148,16 +152,41 @@ fun AuthScreen(
 
 
     if (isLoggedIn) {
-        SkillOfferScreen(
-            onLogoutClick = {
-                onLogout()
-                isLoggedIn = false
-                message = "Kamu telah logout."
-            },
-            onAddClick = {
-                message = "Form buat penawaran akan ditambahkan."
+        var selectedTab by remember { mutableIntStateOf(0) }
+
+        Column(modifier = Modifier.fillMaxSize()) {
+            Box(modifier = Modifier.weight(1f)) {
+                if (selectedTab == 0) {
+                    SkillOfferScreen(
+                        onLogoutClick = {
+                            onLogout()
+                            isLoggedIn = false
+                            message = "Kamu telah logout."
+                        },
+                        onAddClick = {
+                            message = "Form buat penawaran akan ditambahkan."
+                        }
+                    )
+                } else {
+                    SkillDiscoveryScreen()
+                }
             }
-        )
+
+            NavigationBar {
+                NavigationBarItem(
+                    selected = selectedTab == 0,
+                    onClick = { selectedTab = 0 },
+                    icon = {},
+                    label = { Text("Penawaran") }
+                )
+                NavigationBarItem(
+                    selected = selectedTab == 1,
+                    onClick = { selectedTab = 1 },
+                    icon = {},
+                    label = { Text("Jelajahi") }
+                )
+            }
+        }
 
         return
     }
