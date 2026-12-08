@@ -28,18 +28,30 @@ class AuthViewModel : ViewModel() {
 
     val uiState: StateFlow<AuthUiState> = _uiState.asStateFlow()
 
-    fun register(email: String, password: String) {
+    // Registrasi
+    fun register(
+        fullName: String,
+        nim: String,
+        studyProgram: String,
+        email: String,
+        password: String
+    ) {
         viewModelScope.launch {
-            _uiState.value = AuthUiState(
-                isLoading = true
-            )
+            _uiState.value = AuthUiState(isLoading = true)
 
             try {
-                repository.register(email, password)
+                repository.register(
+                    fullName = fullName,
+                    nim = nim,
+                    studyProgram = studyProgram,
+                    email = email,
+                    password = password
+                )
 
                 _uiState.value = AuthUiState(
                     successMessage = "Registrasi berhasil. Silakan cek email."
                 )
+
             } catch (e: Exception) {
                 _uiState.value = AuthUiState(
                     errorMessage = e.message ?: "Registrasi gagal."
@@ -48,6 +60,7 @@ class AuthViewModel : ViewModel() {
         }
     }
 
+    // Login
     fun login(email: String, password: String) {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(
@@ -63,6 +76,7 @@ class AuthViewModel : ViewModel() {
                     isLoggedIn = true,
                     successMessage = "Login berhasil."
                 )
+
             } catch (e: Exception) {
                 _uiState.value = AuthUiState(
                     errorMessage = e.message ?: "Login gagal."
@@ -71,6 +85,7 @@ class AuthViewModel : ViewModel() {
         }
     }
 
+    // Logout
     fun logout() {
         viewModelScope.launch {
             try {
@@ -80,6 +95,7 @@ class AuthViewModel : ViewModel() {
                     isLoggedIn = false,
                     successMessage = "Berhasil logout."
                 )
+
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
                     errorMessage = e.message ?: "Logout gagal."
