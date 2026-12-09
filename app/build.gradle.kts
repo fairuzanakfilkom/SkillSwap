@@ -59,6 +59,12 @@ dependencies {
         "androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0"
     )
 
+    // Navigation
+    implementation("androidx.navigation:navigation-compose:2.8.4")
+
+    // Icons
+    implementation("androidx.compose.material:material-icons-core")
+
     // Supabase
     implementation(
         platform("io.github.jan-tennert.supabase:bom:3.5.0")
@@ -77,7 +83,8 @@ dependencies {
     )
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
-
+    implementation("androidx.navigation:navigation-compose:2.8.4")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     // Debug
     debugImplementation(
         libs.androidx.compose.ui.test.manifest

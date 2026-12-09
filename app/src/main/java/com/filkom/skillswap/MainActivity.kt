@@ -32,6 +32,15 @@ import io.github.jan.supabase.auth.providers.builtin.Email
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import com.filkom.skillswap.ui.learning_session.LearningSessionEntry
 
 class MainActivity : ComponentActivity() {
 
@@ -148,16 +157,43 @@ fun AuthScreen(
 
 
     if (isLoggedIn) {
-        SkillOfferScreen(
-            onLogoutClick = {
-                onLogout()
-                isLoggedIn = false
-                message = "Kamu telah logout."
-            },
-            onAddClick = {
-                message = "Form buat penawaran akan ditambahkan."
+        var selectedTab by remember { mutableIntStateOf(0) }
+
+        Scaffold(
+            bottomBar = {
+                NavigationBar {
+                    NavigationBarItem(
+                        selected = selectedTab == 0,
+                        onClick = { selectedTab = 0 },
+                        icon = { Icon(Icons.Filled.Home, contentDescription = null) },
+                        label = { Text("Penawaran") }
+                    )
+                    NavigationBarItem(
+                        selected = selectedTab == 1,
+                        onClick = { selectedTab = 1 },
+                        icon = { Icon(Icons.Filled.DateRange, contentDescription = null) },
+                        label = { Text("Sesi") }
+                    )
+                }
             }
-        )
+        ) { padding ->
+            Box(Modifier.padding(padding).fillMaxSize()) {
+                if (selectedTab == 0) {
+                    SkillOfferScreen(
+                        onLogoutClick = {
+                            onLogout()
+                            isLoggedIn = false
+                            message = "Kamu telah logout."
+                        },
+                        onAddClick = {
+                            message = "Form buat penawaran akan ditambahkan."
+                        }
+                    )
+                } else {
+                    LearningSessionEntry()
+                }
+            }
+        }
 
         return
     }
