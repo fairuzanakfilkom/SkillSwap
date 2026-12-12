@@ -17,6 +17,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.filkom.skillswap.screens.SkillDiscoveryScreen
 import com.filkom.skillswap.screens.SkillOfferScreen
 import com.filkom.skillswap.ui.schedule.ScheduleFormScreen
 import com.filkom.skillswap.ui.schedule.ScheduleScreen
@@ -35,9 +36,7 @@ sealed class BottomNavItem(
 }
 
 @Composable
-fun MainNavigation(
-    onLogoutClick: () -> Unit
-) {
+fun MainNavigation(onLogoutClick: () -> Unit) {
     val navController = rememberNavController()
     val scheduleViewModel: ScheduleViewModel = viewModel()
 
@@ -94,7 +93,7 @@ fun MainNavigation(
             }
 
             composable(BottomNavItem.Discover.route) {
-                PlaceholderScreen("Discover")
+                SkillDiscoveryScreen()
             }
 
             composable(BottomNavItem.Exchange.route) {
