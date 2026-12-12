@@ -1,7 +1,7 @@
 
 package com.filkom.skillswap.data.repository
 
-import com.filkom.skillswap.data.SupabaseClient
+import com.filkom.skillswap.data.SupabaseClientProvider
 import com.filkom.skillswap.model.Schedule
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.query.Order
@@ -9,7 +9,7 @@ import com.filkom.skillswap.model.ExchangeRequest
 
 class ScheduleRepository {
 
-    private val client = SupabaseClient.client
+    private val client = SupabaseClientProvider.client
 
     // Mengambil seluruh jadwal yang boleh diakses pengguna
     suspend fun getSchedules(): List<Schedule> {
