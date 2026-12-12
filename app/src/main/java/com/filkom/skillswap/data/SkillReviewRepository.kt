@@ -1,52 +1,69 @@
 package com.filkom.skillswap.data.repository
+
+import com.filkom.skillswap.data.SupabaseClientProvider
 import com.filkom.skillswap.model.SkillReview
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import com.filkom.skillswap.model.NewSkillReview
+import io.github.jan.supabase.postgrest.from
 
 object SkillReviewRepository {
 
-    private val _reviews = MutableStateFlow(
-        listOf(
-            SkillReview(
-                id = "1",
-                sessionId = "session_1",
-                reviewerId = "user_1",
-                revieweeId = "user_2",
-                reviewerName = "Alex",
-                rating = 5,
-                comment = "Really helpful and explained everything clearly!"
-            ),
-            SkillReview(
-                id = "2",
-                sessionId = "session_2",
-                reviewerId = "user_3",
-                revieweeId = "user_2",
-                reviewerName = "Jamie",
-                rating = 4,
-                comment = "Great learning experience."
-            )
-        )
-    )
-
-    val reviews: StateFlow<List<SkillReview>> = _reviews.asStateFlow()
-
-    fun addReview(review: SkillReview) {
-        _reviews.value = _reviews.value + review
+    suspend fun getReviews(skillOfferId: Long): List<SkillReview> {
+        return SupabaseClientProvider.client
+            .from("skill_reviews")
+            .select {
+                filter {
+                    eq("skill_offer_id", skillOfferId)
+                }
+            }
+            .decodeList<SkillReview>()
     }
 
-    fun updateReview(updatedReview: SkillReview) {
-        _reviews.value = _reviews.value.map {
-            if (it.id == updatedReview.id) updatedReview else it
+    suspend fun addReview(review: NewSkillReview) {
+        require(review.rating in 1..5) {
+            "Rating must be between 1 and 5."
         }
+
+        require(review.comment.isNotBlank()) {
+            "Review comment cannot be empty."
+        }
+
+        SupabaseClientProvider.client
+            .from("skill_reviews")
+            .insert(review)
     }
 
-    fun deleteReview(reviewId: String) {
-        _reviews.value = _reviews.value.filterNot {
-            it.id == reviewId
+    suspend fun updateReview(
+        reviewId: Long,
+        rating: Int,
+        comment: String
+    ) {
+        require(rating in 1..5) {
+            "Rating must be between 1 and 5."
         }
+
+        require(comment.isNotBlank()) {
+            "Review comment cannot be empty."
+        }
+
+        SupabaseClientProvider.client
+            .from("skill_reviews")
+            .update({
+                set("rating", rating)
+                set("comment", comment)
+            }) {
+                filter {
+                    eq("id", reviewId)
+                }
+            }
+    }
+
+    suspend fun deleteReview(reviewId: Long) {
+        SupabaseClientProvider.client
+            .from("skill_reviews")
+            .delete {
+                filter {
+                    eq("id", reviewId)
+                }
+            }
     }
 }
-
-
-
