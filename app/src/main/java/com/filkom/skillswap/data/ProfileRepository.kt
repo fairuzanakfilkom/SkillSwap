@@ -23,4 +23,16 @@ object ProfileRepository {
                 onConflict = "id"
             }
     }
+
+    suspend fun getProfile(userId: String): Profile? {
+        return SupabaseClientProvider.client
+            .from("profiles")
+            .select {
+                filter {
+                    eq("id", userId)
+                }
+            }
+            .decodeList<Profile>()
+            .firstOrNull()
+    }
 }

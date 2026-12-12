@@ -6,7 +6,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -14,6 +18,8 @@ import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -24,6 +30,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.filkom.skillswap.model.Schedule
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -31,10 +43,8 @@ fun ScheduleFormScreen(
     viewModel: ScheduleViewModel,
     onBack: () -> Unit
 ) {
-    // Mengambil state dari ViewModel
     val uiState by viewModel.uiState.collectAsState()
 
-    // State form
     var selectedRequestId by remember {
         mutableStateOf<Long?>(null)
     }
@@ -43,7 +53,7 @@ fun ScheduleFormScreen(
         mutableStateOf(false)
     }
 
-    var scheduledAt by remember {
+    var time by remember {
         mutableStateOf("")
     }
 
@@ -63,15 +73,56 @@ fun ScheduleFormScreen(
         mutableStateOf<String?>(null)
     }
 
-    // Mengambil Exchange Request yang approved
+    var showDatePicker by remember {
+        mutableStateOf(false)
+    }
+
+    val datePickerState = rememberDatePickerState()
+
+    val selectedDate = datePickerState.selectedDateMillis?.let {
+        Instant.ofEpochMilli(it)
+            .atZone(ZoneOffset.UTC)
+            .toLocalDate()
+    }
+
     LaunchedEffect(Unit) {
         viewModel.loadApprovedExchangeRequests()
     }
 
-    // Tampilan form
+    if (showDatePicker) {
+        DatePickerDialog(
+            onDismissRequest = {
+                showDatePicker = false
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDatePicker = false
+                    }
+                ) {
+                    Text("Pilih")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showDatePicker = false
+                    }
+                ) {
+                    Text("Batal")
+                }
+            }
+        ) {
+            DatePicker(
+                state = datePickerState
+            )
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -86,14 +137,12 @@ fun ScheduleFormScreen(
             style = MaterialTheme.typography.titleMedium
         )
 
-        // Dropdown Exchange Request
         ExposedDropdownMenuBox(
             expanded = expanded,
             onExpandedChange = {
                 expanded = !expanded
             }
         ) {
-
             OutlinedTextField(
                 value = selectedRequestId?.let {
                     "Exchange #$it"
@@ -122,9 +171,7 @@ fun ScheduleFormScreen(
                     expanded = false
                 }
             ) {
-
                 uiState.approvedRequests.forEach { request ->
-
                     DropdownMenuItem(
                         text = {
                             Text("Exchange #${request.id}")
@@ -148,17 +195,45 @@ fun ScheduleFormScreen(
             )
         }
 
-        // Input tanggal dan waktu
+        // Pilih tanggal
         OutlinedTextField(
-            value = scheduledAt,
-            onValueChange = {
-                scheduledAt = it
-            },
+            value = selectedDate?.format(
+                DateTimeFormatter.ofPattern("dd/MM/yyyy")
+            ) ?: "",
+            onValueChange = {},
+            readOnly = true,
             label = {
-                Text("Tanggal dan Waktu")
+                Text("Tanggal Pertemuan")
             },
             placeholder = {
-                Text("2026-11-30T14:00:00+07:00")
+                Text("Pilih tanggal")
+            },
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Button(
+            onClick = {
+                showDatePicker = true
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Pilih Tanggal")
+        }
+
+        // Input waktu
+        OutlinedTextField(
+            value = time,
+            onValueChange = {
+                time = it
+            },
+            label = {
+                Text("Waktu Pertemuan")
+            },
+            placeholder = {
+                Text("Contoh: 14:30")
+            },
+            supportingText = {
+                Text("Gunakan format 24 jam (HH:mm), WIB.")
             },
             modifier = Modifier.fillMaxWidth()
         )
@@ -207,7 +282,7 @@ fun ScheduleFormScreen(
             )
         }
 
-        // Pesan error dari ViewModel
+        // Pesan error ViewModel
         if (!uiState.errorMessage.isNullOrBlank()) {
             Text(
                 text = uiState.errorMessage ?: "",
@@ -221,12 +296,22 @@ fun ScheduleFormScreen(
                 val requestId = selectedRequestId
                 val durationValue = duration.toIntOrNull()
 
+                val parsedTime = runCatching {
+                    LocalTime.parse(
+                        time.trim(),
+                        DateTimeFormatter.ofPattern("HH:mm")
+                    )
+                }.getOrNull()
+
                 validationMessage = when {
                     requestId == null ->
                         "Pilih Exchange Request terlebih dahulu."
 
-                    scheduledAt.isBlank() ->
-                        "Tanggal dan waktu harus diisi."
+                    selectedDate == null ->
+                        "Pilih tanggal pertemuan terlebih dahulu."
+
+                    parsedTime == null ->
+                        "Format waktu tidak valid. Gunakan HH:mm, contoh 14:30."
 
                     durationValue == null || durationValue <= 0 ->
                         "Durasi harus berupa angka lebih dari 0."
@@ -238,6 +323,12 @@ fun ScheduleFormScreen(
                 }
 
                 if (validationMessage == null) {
+                    val scheduledAt = OffsetDateTime.of(
+                        selectedDate!!,
+                        parsedTime!!,
+                        ZoneOffset.ofHours(7)
+                    ).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
+
                     viewModel.createSchedule(
                         Schedule(
                             exchangeRequestId = requestId!!,
@@ -257,7 +348,6 @@ fun ScheduleFormScreen(
             Text("Simpan Jadwal")
         }
 
-        // Tombol kembali
         Button(
             onClick = onBack,
             modifier = Modifier.fillMaxWidth()

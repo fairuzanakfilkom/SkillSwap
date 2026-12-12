@@ -1,7 +1,10 @@
-package com.filkom.skillswap.ui.theme.review
+
+package com.filkom.skillswap.screens
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -9,15 +12,20 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.filkom.skillswap.model.SkillReview
 import com.filkom.skillswap.viewmodel.SkillReviewVM
-import androidx.compose.foundation.lazy.items
 
 @Composable
 fun ReviewListScreen(
-    viewModel: SkillReviewVM= viewModel(),
+    viewModel: SkillReviewVM = viewModel(),
     onReviewClick: (String) -> Unit,
     onAddReviewClick: () -> Unit
 ) {
     val reviews by viewModel.reviews.collectAsState()
+    val isLoading by viewModel.isLoading.collectAsState()
+    val errorMessage by viewModel.errorMessage.collectAsState()
+
+    LaunchedEffect(Unit) {
+        viewModel.loadReviews()
+    }
 
     Scaffold(
         floatingActionButton = {
@@ -40,7 +48,14 @@ fun ReviewListScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            if (reviews.isEmpty()) {
+            if (isLoading) {
+                CircularProgressIndicator()
+            } else if (errorMessage != null) {
+                Text(
+                    text = errorMessage ?: "Terjadi kesalahan.",
+                    color = MaterialTheme.colorScheme.error
+                )
+            } else if (reviews.isEmpty()) {
                 Text("No reviews yet.")
             } else {
                 LazyColumn(
@@ -49,7 +64,11 @@ fun ReviewListScreen(
                     items(reviews) { review ->
                         ReviewCard(
                             review = review,
-                            onClick = { onReviewClick(review.id) }
+                            onClick = {
+                                review.id?.let {
+                                    onReviewClick(it.toString())
+                                }
+                            }
                         )
                     }
                 }
@@ -70,7 +89,7 @@ fun ReviewCard(
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = review.reviewerName,
+                text = "Reviewer: ${review.reviewerId}",
                 style = MaterialTheme.typography.titleMedium
             )
 

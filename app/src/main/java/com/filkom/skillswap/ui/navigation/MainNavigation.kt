@@ -1,12 +1,6 @@
 
 package com.filkom.skillswap.ui.navigation
 
-import androidx.navigation.NavType
-import androidx.navigation.navArgument
-import androidx.compose.runtime.LaunchedEffect
-import com.filkom.skillswap.screens.ExchangeRequestDetailScreen
-import com.filkom.skillswap.screens.ExchangeRequestListScreen
-import com.filkom.skillswap.viewmodel.ExchangeRequestViewModel
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -15,20 +9,28 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.navArgument
+
+import com.filkom.skillswap.screens.ExchangeRequestDetailScreen
+import com.filkom.skillswap.screens.ExchangeRequestListScreen
 import com.filkom.skillswap.screens.SkillDiscoveryScreen
 import com.filkom.skillswap.screens.SkillOfferScreen
 import com.filkom.skillswap.ui.learning_session.LearningSessionEntry
 import com.filkom.skillswap.ui.schedule.ScheduleFormScreen
 import com.filkom.skillswap.ui.schedule.ScheduleScreen
 import com.filkom.skillswap.ui.schedule.ScheduleViewModel
+import com.filkom.skillswap.ui.profile.ProfileScreen
+import com.filkom.skillswap.viewmodel.ExchangeRequestViewModel
 
 sealed class BottomNavItem(
     val route: String,
@@ -46,6 +48,7 @@ sealed class BottomNavItem(
 @Composable
 fun MainNavigation(onLogoutClick: () -> Unit) {
     val navController = rememberNavController()
+
     val scheduleViewModel: ScheduleViewModel = viewModel()
     val exchangeRequestViewModel: ExchangeRequestViewModel = viewModel()
 
@@ -106,13 +109,40 @@ fun MainNavigation(onLogoutClick: () -> Unit) {
                 SkillDiscoveryScreen()
             }
 
+            // DAFTAR EXCHANGE REQUEST
             composable(BottomNavItem.Exchange.route) {
-                LaunchedEffect(Unit) { exchangeRequestViewModel.loadRequests() }
+                LaunchedEffect(Unit) {
+                    exchangeRequestViewModel.loadRequests()
+                }
+
                 ExchangeRequestListScreen(
                     viewModel = exchangeRequestViewModel,
-                    onOpenDetail = { id -> navController.navigate("exchange_detail/$id") }
+                    onOpenDetail = { id ->
+                        navController.navigate("exchange_detail/$id")
+                    }
                 )
+            }
 
+            // DETAIL EXCHANGE REQUEST
+            composable(
+                route = "exchange_detail/{requestId}",
+                arguments = listOf(
+                    navArgument("requestId") {
+                        type = NavType.LongType
+                    }
+                )
+            ) { backStackEntry ->
+
+                val requestId = backStackEntry.arguments
+                    ?.getLong("requestId") ?: return@composable
+
+                ExchangeRequestDetailScreen(
+                    requestId = requestId,
+                    viewModel = exchangeRequestViewModel,
+                    onBack = {
+                        navController.popBackStack()
+                    }
+                )
             }
 
             composable(BottomNavItem.Schedule.route) {
@@ -137,8 +167,11 @@ fun MainNavigation(onLogoutClick: () -> Unit) {
                 LearningSessionEntry()
             }
 
+            // PROFILE
             composable(BottomNavItem.Profile.route) {
-                PlaceholderScreen("Profile")
+                ProfileScreen(
+                    onLogoutClick = onLogoutClick
+                )
             }
         }
     }

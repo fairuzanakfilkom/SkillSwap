@@ -1,3 +1,4 @@
+
 package com.filkom.skillswap.screens
 
 import androidx.activity.compose.BackHandler
@@ -61,10 +62,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.filkom.skillswap.data.SupabaseClientProvider
 import com.filkom.skillswap.model.SkillCategory
 import com.filkom.skillswap.model.SkillOffer
+import com.filkom.skillswap.viewmodel.ExchangeRequestViewModel
 import com.filkom.skillswap.viewmodel.SkillDiscoveryViewModel
 import io.github.jan.supabase.auth.auth
 
-// Warna lembut untuk kartu kategori (dipilih berdasarkan id kategori)
+// Warna lembut untuk kartu kategori
 private val CategoryColors = listOf(
     Color(0xFFE8DEF8),
     Color(0xFFD7F0E2),
@@ -73,16 +75,14 @@ private val CategoryColors = listOf(
     Color(0xFFFCE4EC),
     Color(0xFFFFF4CC)
 )
+
 private val CategoryTextColor = Color(0xFF1D1B20)
 
-/**
- * Alur: daftar kategori -> hasil pencarian/filter -> detail penawaran.
- * Layar kategori tampil saat tidak ada kata kunci dan kategori belum dipilih.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SkillDiscoveryScreen(
-    viewModel: SkillDiscoveryViewModel = viewModel()
+    viewModel: SkillDiscoveryViewModel = viewModel(),
+    exchangeRequestViewModel: ExchangeRequestViewModel = viewModel()
 ) {
     val categories by viewModel.categories.collectAsState()
     val offers by viewModel.offers.collectAsState()
@@ -94,10 +94,16 @@ fun SkillDiscoveryScreen(
     val errorMessage by viewModel.errorMessage.collectAsState()
     val successMessage by viewModel.successMessage.collectAsState()
 
+    val exchangeRequestState by exchangeRequestViewModel.uiState.collectAsState()
+
     var selectedOffer by remember { mutableStateOf<SkillOffer?>(null) }
     var showAddDialog by remember { mutableStateOf(false) }
     var categoryToEdit by remember { mutableStateOf<SkillCategory?>(null) }
     var categoryToDelete by remember { mutableStateOf<SkillCategory?>(null) }
+
+    var requestSubmittedForOfferId by remember {
+        mutableStateOf<Long?>(null)
+    }
 
     val userId = SupabaseClientProvider.client.auth.currentUserOrNull()?.id
     val isBrowsing = query.isBlank() && selectedCategoryId == null
@@ -107,12 +113,17 @@ fun SkillDiscoveryScreen(
         viewModel.loadInitial(userId)
     }
 
-    // Tutup dialog setelah operasi kategori berhasil
     LaunchedEffect(successMessage) {
         if (successMessage != null) {
             showAddDialog = false
             categoryToEdit = null
             categoryToDelete = null
+        }
+    }
+
+    LaunchedEffect(exchangeRequestState.infoMessage) {
+        if (exchangeRequestState.infoMessage == "Permintaan berhasil dikirim") {
+            requestSubmittedForOfferId = selectedOffer?.id
         }
     }
 
@@ -124,14 +135,28 @@ fun SkillDiscoveryScreen(
         }
     }
 
-    // Halaman detail penawaran
     selectedOffer?.let { offer ->
         OfferDetailPage(
             offer = offer,
             categoryName = categories.firstOrNull {
                 it.id == offer.categoryId
             }?.name,
-            onBackClick = { selectedOffer = null }
+            currentUserId = userId,
+            isSubmitting = exchangeRequestState.isActionRunning,
+            isAlreadySubmitted = requestSubmittedForOfferId == offer.id,
+            infoMessage = exchangeRequestState.infoMessage,
+            errorMessage = exchangeRequestState.errorMessage,
+            onSendRequest = { message ->
+                exchangeRequestViewModel.sendRequest(offer, message)
+            },
+            onClearMessage = {
+                exchangeRequestViewModel.messageShown()
+            },
+            onBackClick = {
+                selectedOffer = null
+                requestSubmittedForOfferId = null
+                exchangeRequestViewModel.messageShown()
+            }
         )
         return
     }
@@ -161,7 +186,9 @@ fun SkillDiscoveryScreen(
                 value = query,
                 onValueChange = viewModel::onQueryChange,
                 label = { Text("Cari keterampilan") },
-                placeholder = { Text("Contoh: desain, Kotlin, Inggris") },
+                placeholder = {
+                    Text("Contoh: desain, Kotlin, Inggris")
+                },
                 singleLine = true,
                 shape = RoundedCornerShape(16.dp),
                 trailingIcon = {
@@ -211,7 +238,9 @@ fun SkillDiscoveryScreen(
                         viewModel.clearMessages()
                         showAddDialog = true
                     },
-                    onCategoryClick = { viewModel.selectCategory(it.id) },
+                    onCategoryClick = {
+                        viewModel.selectCategory(it.id)
+                    },
                     onEditClick = {
                         viewModel.clearMessages()
                         categoryToEdit = it
@@ -239,7 +268,6 @@ fun SkillDiscoveryScreen(
         }
     }
 
-    // Dialog tambah / edit kategori (admin)
     if (dialogOpen) {
         val editing = categoryToEdit
 
@@ -267,7 +295,6 @@ fun SkillDiscoveryScreen(
         )
     }
 
-    // Dialog konfirmasi hapus kategori (admin)
     categoryToDelete?.let { category ->
         AlertDialog(
             onDismissRequest = { categoryToDelete = null },
@@ -282,13 +309,17 @@ fun SkillDiscoveryScreen(
             confirmButton = {
                 TextButton(
                     enabled = !isLoading,
-                    onClick = { viewModel.deleteCategory(category.id) }
+                    onClick = {
+                        viewModel.deleteCategory(category.id)
+                    }
                 ) {
                     Text("Ya, Hapus")
                 }
             },
             dismissButton = {
-                TextButton(onClick = { categoryToDelete = null }) {
+                TextButton(
+                    onClick = { categoryToDelete = null }
+                ) {
                     Text("Batal")
                 }
             }
@@ -341,12 +372,13 @@ private fun CategorySection(
 
     when {
         isLoading && categories.isEmpty() -> {
-            CenteredMessage(showProgress = true, text = "Memuat kategori...")
+            CenteredMessage(
+                showProgress = true,
+                text = "Memuat kategori..."
+            )
         }
 
-        categories.isEmpty() && hasError -> {
-            // Pesan error sudah ditampilkan di atas
-        }
+        categories.isEmpty() && hasError -> Unit
 
         categories.isEmpty() -> {
             CenteredMessage(
@@ -420,7 +452,6 @@ private fun CategoryCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Top
             ) {
-                // Lingkaran berisi huruf pertama kategori
                 Box(
                     modifier = Modifier
                         .size(40.dp)
@@ -435,7 +466,6 @@ private fun CategoryCard(
                     )
                 }
 
-                // Menu aksi admin
                 if (isAdmin) {
                     Box {
                         Box(
@@ -475,7 +505,9 @@ private fun CategoryCard(
                 }
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
                 Text(
                     text = category.name,
                     style = MaterialTheme.typography.titleMedium,
@@ -493,7 +525,7 @@ private fun CategoryCard(
 }
 
 // ---------------------------------------------------------------
-// Filter kategori (chip) dan hasil pencarian
+// Filter kategori dan hasil pencarian
 // ---------------------------------------------------------------
 
 @Composable
@@ -522,8 +554,11 @@ private fun CategoryChips(
                 selected = selectedCategoryId == category.id,
                 onClick = {
                     onSelect(
-                        if (selectedCategoryId == category.id) null
-                        else category.id
+                        if (selectedCategoryId == category.id) {
+                            null
+                        } else {
+                            category.id
+                        }
                     )
                 },
                 label = { Text(category.name) }
@@ -542,12 +577,13 @@ private fun SearchResults(
 ) {
     when {
         isLoading && offers.isEmpty() -> {
-            CenteredMessage(showProgress = true, text = "Mencari...")
+            CenteredMessage(
+                showProgress = true,
+                text = "Mencari..."
+            )
         }
 
-        offers.isEmpty() && hasError -> {
-            // Pesan error sudah ditampilkan di atas
-        }
+        offers.isEmpty() && hasError -> Unit
 
         offers.isEmpty() -> {
             CenteredMessage(
@@ -619,7 +655,9 @@ private fun OfferCard(
                 overflow = TextOverflow.Ellipsis
             )
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 if (categoryName != null) {
                     Tag(categoryName)
                 }
@@ -631,7 +669,7 @@ private fun OfferCard(
 }
 
 // ---------------------------------------------------------------
-// Detail penawaran (sementara; bisa diganti layar milik Fitur 1)
+// Detail penawaran + pengajuan Exchange Request
 // ---------------------------------------------------------------
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -639,8 +677,21 @@ private fun OfferCard(
 private fun OfferDetailPage(
     offer: SkillOffer,
     categoryName: String?,
+    currentUserId: String?,
+    isSubmitting: Boolean,
+    isAlreadySubmitted: Boolean,
+    infoMessage: String?,
+    errorMessage: String?,
+    onSendRequest: (String?) -> Unit,
+    onClearMessage: () -> Unit,
     onBackClick: () -> Unit
 ) {
+    var message by remember(offer.id) {
+        mutableStateOf("")
+    }
+
+    val isOwnOffer = currentUserId == offer.userId
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -667,7 +718,9 @@ private fun OfferDetailPage(
                 fontWeight = FontWeight.Bold
             )
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 if (categoryName != null) {
                     Tag(categoryName)
                 }
@@ -687,6 +740,88 @@ private fun OfferDetailPage(
                 text = offer.description,
                 style = MaterialTheme.typography.bodyLarge
             )
+
+            HorizontalDivider()
+
+            Text(
+                text = "Ajukan Pertukaran Keterampilan",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+
+            when {
+                currentUserId == null -> {
+                    Text(
+                        text = "Silakan login terlebih dahulu untuk mengajukan permintaan.",
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+
+                isOwnOffer -> {
+                    Text(
+                        text = "Ini adalah penawaran milikmu sendiri.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                isAlreadySubmitted -> {
+                    Text(
+                        text = "Permintaan berhasil dikirim. Tunggu pemilik penawaran menyetujuinya.",
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+
+                else -> {
+                    OutlinedTextField(
+                        value = message,
+                        onValueChange = { message = it },
+                        label = {
+                            Text("Pesan untuk pemilik penawaran")
+                        },
+                        placeholder = {
+                            Text("Ceritakan alasan kamu tertarik...")
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 3,
+                        maxLines = 5
+                    )
+
+                    Button(
+                        onClick = {
+                            onSendRequest(message)
+                        },
+                        enabled = !isSubmitting,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        if (isSubmitting) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                strokeWidth = 2.dp
+                            )
+                            Spacer(modifier = Modifier.size(8.dp))
+                            Text("Mengirim...")
+                        } else {
+                            Text("Ajukan Exchange Request")
+                        }
+                    }
+                }
+            }
+
+            if (infoMessage != null) {
+                MessageBanner(
+                    text = infoMessage,
+                    isError = false
+                )
+            }
+
+            if (errorMessage != null) {
+                MessageBanner(
+                    text = errorMessage,
+                    isError = true,
+                    actionLabel = "Tutup",
+                    onAction = onClearMessage
+                )
+            }
         }
     }
 }
@@ -707,7 +842,10 @@ private fun Tag(text: String) {
             color = MaterialTheme.colorScheme.onSecondaryContainer,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+            modifier = Modifier.padding(
+                horizontal = 10.dp,
+                vertical = 4.dp
+            )
         )
     }
 }
@@ -731,7 +869,10 @@ private fun MessageBanner(
             .padding(horizontal = 16.dp, vertical = 4.dp)
     ) {
         Row(
-            modifier = Modifier.padding(start = 12.dp, end = 4.dp),
+            modifier = Modifier.padding(
+                start = 12.dp,
+                end = 4.dp
+            ),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
@@ -765,13 +906,17 @@ private fun CategoryNameDialog(
     onDismiss: () -> Unit,
     onSave: (String) -> Unit
 ) {
-    var name by remember(initialName) { mutableStateOf(initialName) }
+    var name by remember(initialName) {
+        mutableStateOf(initialName)
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
@@ -794,7 +939,9 @@ private fun CategoryNameDialog(
                 enabled = !isLoading && name.isNotBlank(),
                 onClick = { onSave(name) }
             ) {
-                Text(if (isLoading) "Menyimpan..." else "Simpan")
+                Text(
+                    if (isLoading) "Menyimpan..." else "Simpan"
+                )
             }
         },
         dismissButton = {
@@ -821,6 +968,7 @@ private fun CenteredMessage(
             CircularProgressIndicator()
             Spacer(modifier = Modifier.height(12.dp))
         }
+
         Text(
             text = text,
             style = MaterialTheme.typography.bodyMedium,
