@@ -19,6 +19,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.filkom.skillswap.screens.SkillDiscoveryScreen
 import com.filkom.skillswap.screens.SkillOfferScreen
+import com.filkom.skillswap.ui.learning_session.LearningSessionEntry
 import com.filkom.skillswap.ui.schedule.ScheduleFormScreen
 import com.filkom.skillswap.ui.schedule.ScheduleScreen
 import com.filkom.skillswap.ui.schedule.ScheduleViewModel
@@ -32,6 +33,7 @@ sealed class BottomNavItem(
     data object Discover : BottomNavItem("discover", "Discover", "⌕")
     data object Exchange : BottomNavItem("exchange", "Exchange", "⇄")
     data object Schedule : BottomNavItem("schedule", "Schedule", "▦")
+    data object LearningSession : BottomNavItem("learning_session", "Sesi", "▤")
     data object Profile : BottomNavItem("profile", "Profile", "♙")
 }
 
@@ -45,6 +47,7 @@ fun MainNavigation(onLogoutClick: () -> Unit) {
         BottomNavItem.Discover,
         BottomNavItem.Exchange,
         BottomNavItem.Schedule,
+        BottomNavItem.LearningSession,
         BottomNavItem.Profile
     )
 
@@ -116,6 +119,10 @@ fun MainNavigation(onLogoutClick: () -> Unit) {
                         navController.popBackStack()
                     }
                 )
+            }
+
+            composable(BottomNavItem.LearningSession.route) {
+                LearningSessionEntry()
             }
 
             composable(BottomNavItem.Profile.route) {
