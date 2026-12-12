@@ -1,5 +1,4 @@
 
-
 package com.filkom.skillswap
 
 import android.os.Bundle
@@ -14,14 +13,12 @@ import com.filkom.skillswap.ui.navigation.MainNavigation
 import com.filkom.skillswap.ui.theme.SkillSwapTheme
 
 class MainActivity : ComponentActivity() {
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
         setContent {
             SkillSwapTheme {
-
                 val authViewModel: AuthViewModel = viewModel()
                 val uiState = authViewModel.uiState.collectAsStateWithLifecycle()
 
@@ -38,4 +35,3 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
-
