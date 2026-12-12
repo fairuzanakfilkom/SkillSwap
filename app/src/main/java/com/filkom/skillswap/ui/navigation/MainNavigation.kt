@@ -1,6 +1,12 @@
 
 package com.filkom.skillswap.ui.navigation
 
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
+import androidx.compose.runtime.LaunchedEffect
+import com.filkom.skillswap.screens.ExchangeRequestDetailScreen
+import com.filkom.skillswap.screens.ExchangeRequestListScreen
+import com.filkom.skillswap.viewmodel.ExchangeRequestViewModel
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -41,6 +47,7 @@ sealed class BottomNavItem(
 fun MainNavigation(onLogoutClick: () -> Unit) {
     val navController = rememberNavController()
     val scheduleViewModel: ScheduleViewModel = viewModel()
+    val exchangeRequestViewModel: ExchangeRequestViewModel = viewModel()
 
     val navigationItems = listOf(
         BottomNavItem.Home,
@@ -100,7 +107,12 @@ fun MainNavigation(onLogoutClick: () -> Unit) {
             }
 
             composable(BottomNavItem.Exchange.route) {
-                PlaceholderScreen("Exchange")
+                LaunchedEffect(Unit) { exchangeRequestViewModel.loadRequests() }
+                ExchangeRequestListScreen(
+                    viewModel = exchangeRequestViewModel,
+                    onOpenDetail = { id -> navController.navigate("exchange_detail/$id") }
+                )
+
             }
 
             composable(BottomNavItem.Schedule.route) {
