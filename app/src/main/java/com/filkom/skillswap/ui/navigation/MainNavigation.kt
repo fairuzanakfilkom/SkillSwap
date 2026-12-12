@@ -36,9 +36,7 @@ sealed class BottomNavItem(
 }
 
 @Composable
-fun MainNavigation(
-    onLogoutClick: () -> Unit
-) {
+fun MainNavigation(onLogoutClick: () -> Unit) {
     val navController = rememberNavController()
     val scheduleViewModel: ScheduleViewModel = viewModel()
 

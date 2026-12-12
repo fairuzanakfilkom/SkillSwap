@@ -1,4 +1,3 @@
-
 package com.filkom.skillswap.data
 
 import io.github.jan.supabase.createSupabaseClient
